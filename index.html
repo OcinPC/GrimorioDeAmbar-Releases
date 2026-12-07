@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grimorio de Ámbar · Descargas</title>
+<meta name="description" content="Descarga las versiones de prueba de Grimorio de Ámbar para Windows.">
+<style>
+  :root {
+    --fondo: #131114; --superficie: #1f1b1f; --borde: #463a35;
+    --tinta: #f6ecd9; --tenue: #b3a89a; --oro: #e7b064; --oro-claro: #f7c57c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--fondo); color: var(--tinta);
+    font: 16px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  header {
+    background: linear-gradient(90deg, #1d1619, #372420);
+    border-bottom: 1px solid var(--borde);
+    padding: 40px 24px 28px;
+  }
+  .ancho { max-width: 860px; margin: 0 auto; }
+  h1 { font: 400 clamp(32px, 6vw, 46px)/1.1 Georgia, "Times New Roman", serif; margin: 0 0 6px; }
+  .sub { color: var(--tenue); margin: 0; }
+  main { padding: 28px 24px 60px; }
+  .tarjeta {
+    background: var(--superficie); border: 1px solid var(--borde);
+    border-radius: 10px; padding: 24px; margin-bottom: 24px;
+  }
+  .etiqueta { color: var(--oro); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 4px; }
+  h2 { font-size: 28px; margin: 0 0 4px; font-weight: 600; }
+  h3 { font-size: 18px; margin: 0 0 12px; }
+  .meta { color: var(--tenue); font-size: 14px; margin: 0 0 16px; }
+  .notas { white-space: pre-wrap; color: var(--tenue); margin: 0 0 20px; }
+  a.boton {
+    display: inline-block; background: var(--oro); color: var(--fondo);
+    font-weight: 700; font-size: 17px; text-decoration: none;
+    padding: 12px 26px; border-radius: 6px;
+  }
+  a.boton:hover, a.boton:focus-visible { background: var(--oro-claro); }
+  a { color: var(--oro); }
+  ol { padding-left: 22px; margin: 0; }
+  li { margin-bottom: 6px; }
+  .lista { list-style: none; padding: 0; margin: 0; }
+  .lista li {
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    border-top: 1px solid var(--borde); padding: 12px 0; margin: 0;
+  }
+  .lista li:first-child { border-top: 0; }
+  .lista .nombre { font-weight: 600; }
+  .lista .detalle { color: var(--tenue); font-size: 14px; }
+  .error { color: var(--oro-claro); }
+  code { background: #2a2428; padding: 1px 5px; border-radius: 4px; }
+  footer { color: var(--tenue); font-size: 13px; text-align: center; padding: 0 24px 32px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="ancho">
+    <h1>Grimorio de Ámbar</h1>
+    <p class="sub">Versiones de prueba para Windows de 64 bits</p>
+  </div>
+</header>
+<main class="ancho">
+  <section class="tarjeta" id="reciente" aria-live="polite">
+    <p class="meta">Buscando la última versión…</p>
+  </section>
+
+  <section class="tarjeta">
+    <h3>Cómo jugar</h3>
+    <ol>
+      <li>Descarga el ZIP de la versión que quieras.</li>
+      <li>Haz clic derecho en el ZIP y elige <strong>Extraer todo</strong>. No lo abras sin extraer.</li>
+      <li>Abre el <code>.exe</code> de la carpeta extraída: <code>GrimorioLab.exe</code> (Unreal) o <code>Grimorio Lab.exe</code> (Three.js).</li>
+      <li>Si Windows avisa «Windows protegió tu PC», pulsa <strong>Más información</strong> y luego <strong>Ejecutar de todas formas</strong>. Sale porque el juego no está firmado.</li>
+      <li>Si la versión de Unreal da un error de <code>VCRUNTIME</code> o DirectX, instala el
+        <a href="https://aka.ms/vs/17/release/vc_redist.x64.exe">Visual C++ Redistributable de Microsoft</a>.</li>
+    </ol>
+  </section>
+
+  <section class="tarjeta">
+    <h3>Todas las versiones</h3>
+    <ul class="lista" id="todas"><li class="detalle">Cargando…</li></ul>
+  </section>
+</main>
+<footer>
+  Las descargas salen de las <a href="https://github.com/OcinPC/GrimorioDeAmbar-Releases/releases">releases de GitHub</a> de este repositorio.
+</footer>
+
+<script>
+(function () {
+  var REPO = 'OcinPC/GrimorioDeAmbar-Releases';
+  var PAGINA_RELEASES = 'https://github.com/' + REPO + '/releases';
+  var reciente = document.getElementById('reciente');
+  var todas = document.getElementById('todas');
+
+  // Solo cuentan los ZIP de juego: «Grimorio…Windows….zip». El resto de archivos de las releases se ignora.
+  function esJuego(asset) {
+    var n = asset.name || '';
+    return /^Grimorio/i.test(n) && /Windows/i.test(n) && /\.zip$/i.test(n) && asset.state === 'uploaded';
+  }
+  function tamano(bytes) {
+    return bytes >= 1073741824 ? (bytes / 1073741824).toFixed(1) + ' GB' : Math.max(1, Math.round(bytes / 1048576)) + ' MB';
+  }
+  function fecha(iso) {
+    try { return new Date(iso).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' }); }
+    catch (e) { return ''; }
+  }
+  function el(tag, clase, texto) {
+    var e = document.createElement(tag);
+    if (clase) e.className = clase;
+    if (texto) e.textContent = texto;
+    return e;
+  }
+  function motor(nombre) {
+    return /GrimorioLab/i.test(nombre) ? 'Unreal' : 'Three.js';
+  }
+  function boton(asset) {
+    var a = el('a', 'boton', 'Descargar (' + tamano(asset.size) + ')');
+    a.href = asset.browser_download_url;
+    return a;
+  }
+
+  function mostrar(versiones) {
+    reciente.textContent = '';
+    todas.textContent = '';
+    if (!versiones.length) {
+      reciente.appendChild(el('p', 'meta', 'Todavía no hay versiones publicadas.'));
+      todas.appendChild(el('li', 'detalle', 'Nada por aquí aún.'));
+      return;
+    }
+    var ultima = versiones.filter(function (v) { return !v.release.prerelease; })[0] || versiones[0];
+    reciente.appendChild(el('p', 'etiqueta', 'Versión más reciente · ' + motor(ultima.asset.name)));
+    reciente.appendChild(el('h2', null, ultima.release.tag_name));
+    reciente.appendChild(el('p', 'meta', [ultima.release.name, fecha(ultima.release.published_at)].filter(Boolean).join(' · ')));
+    if (ultima.release.body) reciente.appendChild(el('p', 'notas', ultima.release.body.trim()));
+    reciente.appendChild(boton(ultima.asset));
+
+    versiones.forEach(function (v) {
+      var li = el('li');
+      var izq = el('div');
+      izq.appendChild(el('div', 'nombre', v.release.tag_name + (v.release.prerelease ? ' (prueba)' : '')));
+      var m = motor(v.asset.name);
+      izq.appendChild(el('div', 'detalle', [v.release.name, (v.release.name || '').indexOf(m) >= 0 ? '' : m, fecha(v.release.published_at)].filter(Boolean).join(' · ')));
+      var a = el('a', null, 'Descargar · ' + tamano(v.asset.size));
+      a.href = v.asset.browser_download_url;
+      li.appendChild(izq);
+      li.appendChild(a);
+      todas.appendChild(li);
+    });
+  }
+
+  function fallo() {
+    reciente.textContent = '';
+    var p = el('p', 'error', 'No se pudo cargar la lista de versiones. ');
+    var a = el('a', null, 'Ver las descargas en GitHub');
+    a.href = PAGINA_RELEASES;
+    p.appendChild(a);
+    reciente.appendChild(p);
+    todas.textContent = '';
+    todas.appendChild(el('li', 'detalle', 'Sin conexión con GitHub.'));
+  }
+
+  fetch('https://api.github.com/repos/' + REPO + '/releases?per_page=100', { headers: { Accept: 'application/vnd.github+json' } })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (releases) {
+      var versiones = [];
+      releases.filter(function (r) { return !r.draft; })
+        .sort(function (a, b) { return new Date(b.published_at) - new Date(a.published_at); })
+        .forEach(function (r) {
+          (r.assets || []).filter(esJuego).forEach(function (asset) { versiones.push({ release: r, asset: asset }); });
+        });
+      mostrar(versiones);
+    })
+    .catch(fallo);
+})();
+</script>
+</body>
+</html>
